@@ -1,6 +1,8 @@
-# CS 421 Project: SemEval-2026 Task 6 (CLARITY)
+# Political Answer Clarity (SemEval-2026 Task 6: CLARITY)
 
 Classifies presidential-interview answers by clarity (Subtask 1, 3 classes) and evasion strategy (Subtask 2, 9 classes).
+
+Built as a course project for CS421 (Natural Language Processing).
 
 ## Layout
 - `src/config.py` – paths, label inventory, evasion→clarity hierarchy, input assumptions (fields, MAX_LEN, chunk size)
