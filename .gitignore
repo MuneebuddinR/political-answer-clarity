@@ -1,0 +1,8 @@
+data/
+__pycache__/
+*.pyc
+.venv/
+*.npz
+*.npy
+walkthrough_script.md
+report_and_walkthrough.pdf

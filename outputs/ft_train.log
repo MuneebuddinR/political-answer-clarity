@@ -1,0 +1,53 @@
+Loading weights:   0%|          | 0/101 [00:00<?, ?it/s]Loading weights: 100%|##########| 101/101 [00:00<00:00, 3067.92it/s]
+[1mRobertaForSequenceClassification LOAD REPORT[0m from: distilroberta-base
+Key                         | Status     | 
+----------------------------+------------+-
+lm_head.dense.weight        | UNEXPECTED | 
+lm_head.dense.bias          | UNEXPECTED | 
+roberta.pooler.dense.bias   | UNEXPECTED | 
+lm_head.layer_norm.bias     | UNEXPECTED | 
+lm_head.layer_norm.weight   | UNEXPECTED | 
+lm_head.bias                | UNEXPECTED | 
+roberta.pooler.dense.weight | UNEXPECTED | 
+classifier.dense.bias       | MISSING    | 
+classifier.dense.weight     | MISSING    | 
+classifier.out_proj.bias    | MISSING    | 
+classifier.out_proj.weight  | MISSING    | 
+
+[3mNotes:
+- UNEXPECTED[3m	:can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING[3m	:those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.[0m
+ep0 step 0/196 loss 2.213 19s
+ep0 step 20/196 loss 2.184 531s
+ep0 step 40/196 loss 2.009 1014s
+ep0 step 60/196 loss 2.201 1498s
+ep0 step 80/196 loss 2.162 1900s
+ep0 step 100/196 loss 2.003 2349s
+ep0 step 120/196 loss 2.426 2716s
+ep0 step 140/196 loss 1.923 3157s
+ep0 step 160/196 loss 1.853 3446s
+ep0 step 180/196 loss 1.749 3746s
+== epoch 0: dev clarity F1 0.360  dev evasion F1 0.148
+ep1 step 0/196 loss 1.860 16s
+ep1 step 20/196 loss 1.781 321s
+ep1 step 40/196 loss 1.943 702s
+ep1 step 60/196 loss 1.804 964s
+ep1 step 80/196 loss 2.017 1261s
+ep1 step 100/196 loss 1.956 1536s
+ep1 step 120/196 loss 1.444 1790s
+ep1 step 140/196 loss 1.767 2057s
+ep1 step 160/196 loss 1.847 2354s
+ep1 step 180/196 loss 1.696 2610s
+== epoch 1: dev clarity F1 0.560  dev evasion F1 0.322
+ep2 step 0/196 loss 2.033 12s
+ep2 step 20/196 loss 1.591 320s
+ep2 step 40/196 loss 1.590 647s
+ep2 step 60/196 loss 1.511 932s
+ep2 step 80/196 loss 1.230 1222s
+ep2 step 100/196 loss 1.485 1679s
+ep2 step 120/196 loss 1.662 2187s
+ep2 step 140/196 loss 1.843 2600s
+ep2 step 160/196 loss 2.056 2938s
+ep2 step 180/196 loss 1.505 3217s
+== epoch 2: dev clarity F1 0.638  dev evasion F1 0.376
+done

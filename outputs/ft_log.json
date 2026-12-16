@@ -1,0 +1,20 @@
+[
+ {
+  "epoch": 0,
+  "dev_clarity": 0.3603412143215561,
+  "dev_evasion": 0.1484573060632911,
+  "selected": true
+ },
+ {
+  "epoch": 1,
+  "dev_clarity": 0.5600974189209483,
+  "dev_evasion": 0.3216840423596793,
+  "selected": true
+ },
+ {
+  "epoch": 2,
+  "dev_clarity": 0.6379775219872518,
+  "dev_evasion": 0.3757565449079383,
+  "selected": true
+ }
+]

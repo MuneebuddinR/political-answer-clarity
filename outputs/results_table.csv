@@ -1,0 +1,8 @@
+system,S1_official,S1_strict,S1_acc,S2_official,S2_strict_majority,S2_acc
+tfidf_lr (direct),0.683,0.545,0.76,,,
+tfidf_lr (hier.),0.633,0.491,0.789,0.3,0.215,0.393
+emb_lr (direct),0.513,0.402,0.649,,,
+emb_lr (hier.),0.556,0.45,0.718,0.313,0.211,0.399
+distilroberta-ft (hier.),0.63,0.541,0.789,0.398,0.321,0.448
+ensemble (hier.),0.629,0.481,0.802,0.33,0.226,0.409
+majority,0.295,0.267,0.795,0.06,0.051,0.373

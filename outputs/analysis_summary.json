@@ -1,0 +1,163 @@
+{
+ "best_S1": "distilroberta-ft (hier.)",
+ "best_S2": "distilroberta-ft (hier.)",
+ "per_class_S1": {
+  "Clear Reply": {
+   "precision": 0.6,
+   "recall": 0.353,
+   "f1": 0.444,
+   "support": 51
+  },
+  "Ambivalent": {
+   "precision": 0.854,
+   "recall": 0.886,
+   "f1": 0.87,
+   "support": 237
+  },
+  "Clear Non-Reply": {
+   "precision": 0.469,
+   "recall": 0.75,
+   "f1": 0.577,
+   "support": 20
+  }
+ },
+ "per_class_S2": {
+  "Explicit": {
+   "precision": 0.5,
+   "recall": 0.73,
+   "f1": 0.593,
+   "support": 100
+  },
+  "Implicit": {
+   "precision": 0.381,
+   "recall": 0.308,
+   "f1": 0.34,
+   "support": 52
+  },
+  "Dodging": {
+   "precision": 0.432,
+   "recall": 0.281,
+   "f1": 0.34,
+   "support": 57
+  },
+  "General": {
+   "precision": 0.464,
+   "recall": 0.26,
+   "f1": 0.333,
+   "support": 50
+  },
+  "Deflection": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "support": 18
+  },
+  "Partial/half-answer": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "support": 4
+  },
+  "Declining to answer": {
+   "precision": 0.208,
+   "recall": 0.455,
+   "f1": 0.286,
+   "support": 11
+  },
+  "Claims ignorance": {
+   "precision": 0.55,
+   "recall": 0.917,
+   "f1": 0.688,
+   "support": 12
+  },
+  "Clarification": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 4
+  }
+ },
+ "by_length": [
+  {
+   "len_bucket": "<=100",
+   "n": "59",
+   "S1_acc": "0.661",
+   "S2_acc": "0.559"
+  },
+  {
+   "len_bucket": "101-200",
+   "n": "57",
+   "S1_acc": "0.772",
+   "S2_acc": "0.491"
+  },
+  {
+   "len_bucket": "201-400",
+   "n": "92",
+   "S1_acc": "0.783",
+   "S2_acc": "0.37"
+  },
+  {
+   "len_bucket": ">400",
+   "n": "100",
+   "S1_acc": "0.88",
+   "S2_acc": "0.43"
+  }
+ ],
+ "by_agreement": [
+  {
+   "n_distinct_annot": "1",
+   "n": "125",
+   "S1_acc": "0.632",
+   "S2_acc": "0.464"
+  },
+  {
+   "n_distinct_annot": "2",
+   "n": "150",
+   "S1_acc": "0.88",
+   "S2_acc": "0.42"
+  },
+  {
+   "n_distinct_annot": "3",
+   "n": "33",
+   "S1_acc": "0.97",
+   "S2_acc": "0.515"
+  }
+ ],
+ "pred_dist_S1": {
+  "Ambivalent": 246,
+  "Clear Non-Reply": 32,
+  "Clear Reply": 30
+ },
+ "gold_dist_S1": {
+  "Ambivalent": 206,
+  "Clear Reply": 79,
+  "Clear Non-Reply": 23
+ },
+ "pred_dist_S2": {
+  "Dodging": 37,
+  "General": 28,
+  "Explicit": 146,
+  "Declining to answer": 24,
+  "Implicit": 42,
+  "Claims ignorance": 20,
+  "Clarification": 4,
+  "Deflection": 7
+ },
+ "s1_pairwise_agreement": {
+  "tfidf_lr (direct) | tfidf_lr (hier.)": 0.815,
+  "tfidf_lr (direct) | emb_lr (direct)": 0.552,
+  "tfidf_lr (direct) | emb_lr (hier.)": 0.545,
+  "tfidf_lr (direct) | distilroberta-ft (hier.)": 0.692,
+  "tfidf_lr (direct) | ensemble (hier.)": 0.675,
+  "tfidf_lr (hier.) | emb_lr (direct)": 0.578,
+  "tfidf_lr (hier.) | emb_lr (hier.)": 0.623,
+  "tfidf_lr (hier.) | distilroberta-ft (hier.)": 0.789,
+  "tfidf_lr (hier.) | ensemble (hier.)": 0.766,
+  "emb_lr (direct) | emb_lr (hier.)": 0.737,
+  "emb_lr (direct) | distilroberta-ft (hier.)": 0.565,
+  "emb_lr (direct) | ensemble (hier.)": 0.705,
+  "emb_lr (hier.) | distilroberta-ft (hier.)": 0.623,
+  "emb_lr (hier.) | ensemble (hier.)": 0.854,
+  "distilroberta-ft (hier.) | ensemble (hier.)": 0.76
+ }
+}

@@ -1,0 +1,30 @@
+# CS 421 Project: SemEval-2026 Task 6 (CLARITY)
+
+Classifies presidential-interview answers by clarity (Subtask 1, 3 classes) and evasion strategy (Subtask 2, 9 classes).
+
+## Layout
+- `src/config.py` – paths, label inventory, evasion→clarity hierarchy, input assumptions (fields, MAX_LEN, chunk size)
+- `src/data.py` – loads QEvasion parquet files; grouped train/dev split by answer text
+- `src/metrics.py` – official macro-F1 ("correct if it matches any annotator") + hierarchical prob. mapping
+- `src/features.py` – TF-IDF + handcrafted cues; chunked frozen MiniLM embeddings
+- `src/train_classic.py` – majority, TF-IDF+LR, embedding+LR (direct and hierarchical)
+- `src/train_transformer.py` – fine-tunes DistilRoBERTa cross-encoder on evasion labels (CPU, ~3 h)
+- `src/analyze.py` – results table, confusion matrices, length/agreement breakdowns, example dump
+- `outputs/` – predictions, logs, `results_table.csv`, `analysis_summary.json`, `examples.txt`
+- `report/report.html` → `report/report.pdf`
+
+## Reproduce
+```
+python -c "from huggingface_hub import snapshot_download as s; s('ailsntua/QEvasion', repo_type='dataset', local_dir='data/QEvasion')"
+python -c "from huggingface_hub import snapshot_download as s; [s(m) for m in ['distilroberta-base','sentence-transformers/all-MiniLM-L12-v2']]"
+python -m src.train_classic
+python -m src.train_transformer
+python -m src.analyze
+```
+On this machine `transformers` crashes when it opens a network connection, so models are pre-downloaded
+and loaded with `HF_HUB_OFFLINE=1` (set inside the scripts).
+
+Render the PDF (Edge headless):
+```
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --no-pdf-header-footer --print-to-pdf="report\report.pdf" "report\report.html"
+```

@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>CLARITY Project Report</title>
+<style>
+@page { size: Letter; margin: 0.85in 0.9in; }
+body { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.28; color: #000; margin: 0; }
+h1 { font-size: 15pt; text-align: center; margin: 0 0 2pt; }
+.byline { text-align: center; font-size: 11pt; margin-bottom: 8pt; }
+h2 { font-size: 12.5pt; margin: 9pt 0 3pt; }
+h3 { font-size: 11pt; margin: 6pt 0 2pt; }
+p { margin: 0 0 5pt; }
+ol, ul { margin: 0 0 5pt 0; padding-left: 18pt; } li { margin-bottom: 2pt; }
+table { border-collapse: collapse; margin: 4pt auto 3pt; font-size: 11pt; }
+th, td { border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 1.5pt 7pt; text-align: center; }
+td.l, th.l { text-align: left; }
+.cap { font-size: 11pt; text-align: center; margin: 0 0 6pt; }
+.mono { font-family: Consolas, monospace; font-size: 10.5pt; }
+figure { margin: 4pt 0; text-align: center; } figure img { max-width: 100%; }
+.figs { display: flex; gap: 8pt; justify-content: center; align-items: flex-end; }
+.refs p { text-indent: -14pt; padding-left: 14pt; font-size: 11pt; }
+.keep { break-inside: avoid; page-break-inside: avoid; }
+</style></head><body>
+<h1>Detecting Evasive Answers in Presidential Interviews<br>(SemEval-2026 Task 6: CLARITY)</h1>
+<div class="byline">[Your Name] &middot; CS 421: Natural Language Processing &middot; November 2026</div>
+
+<h2>1&nbsp; Task and Setup</h2>
+<p>For my project I worked on SemEval-2026 Task 6, which is called CLARITY. The goal is to figure out whether a politician actually
+answered the question they were asked. Each example is a question and answer pair from an interview with a U.S. president. The
+question is one sub-question, since longer questions with several parts were split up, and the answer is the president's full reply.
+The task has 2 subtasks:</p>
+<ol>
+<li><b>Subtask 1 (clarity)</b> is to label the answer as a Clear Reply, Ambivalent or a Clear Non-Reply.</li>
+<li><b>Subtask 2 (evasion)</b> is to pick 1 of 9 more specific labels. Every evasion label falls under one clarity label. Clear Reply only
+has Explicit. Ambivalent has Implicit, Dodging, General, Deflection and Partial. Clear Non-Reply has Declining, Claims ignorance and Clarification.</li>
+</ol>
+<p><b>Official metric.</b> Both subtasks are scored with macro-F1. You first find the F1 score for each class with F1 = 2PR/(P+R), where
+P and R are the precision and recall for that class, and then you average the F1 scores over all 3 or 9 classes. Since every class is
+weighted the same, a rare class like Clarification counts just as much as Ambivalent. The test examples have more than one annotator,
+and a prediction counts as correct if it matches any of them. In my code (<span class="mono">src/metrics.py</span>), if the prediction
+matches one of the annotators I treat it as the gold label for that example. If it doesn't match any of them I use the label most
+annotators picked. After that I compute macro-F1 the normal way. I also report a strict score that only uses the single released label.</p>
+<p><b>Changes since the proposal.</b> In my proposal I planned to fine-tune DeBERTa and only do Subtask 1. I ended up doing both subtasks,
+but the only computer I had was a 2015 laptop with no GPU. One training step on 16 examples took around 19 seconds, so DeBERTa was not
+realistic. I switched to DistilRoBERTa, which is a smaller model, and added 2 cheaper models that can read the entire answer.</p>
+
+<h2>2&nbsp; Data</h2>
+<p>I used the QEvasion dataset, which is public on Hugging Face (<span class="mono">ailsntua/QEvasion</span>). It was built from 287
+interviews between 2006 and 2023 with Bush, Obama, Trump and Biden. There are <b>3,448 training pairs</b> with one label each and
+<b>308 test pairs</b> with labels from 3 annotators each. These match the overview paper, which calls the 308 pairs the validation split.</p>
+<p><b>Difference from the shared task.</b> The official leaderboard used a different set of 237 pairs from 43 newer interviews, with 2
+annotators per pair. That set was never released, so I wasn't able to use it. I used the 308 public pairs as my test set instead and never
+trained or tuned anything on them. For tuning I set aside 320 pairs from the training data as a dev set.</p>
+<p>A few things about the data affected how I designed the system:</p>
+<ol>
+<li>The classes are very imbalanced. Ambivalent is 59% of the training data, while Clear Reply is 31% and Clear Non-Reply is only 10%.</li>
+<li>A lot of answers are shared. There are only 2,004 unique answers, and 937 of them are used for anywhere from 2 to 41 sub-questions,
+often with different labels. This means the model has to look at the question and not just the answer. It also means a random split
+would put the same answer in both train and dev, so I split by answer text instead (<span class="mono">GroupShuffleSplit</span>, 10%, seed 421).</li>
+<li>The answers are long. They are 294 words on average, but the part that actually responds to the question is often one sentence in the middle.</li>
+</ol>
+
+<h2>3&nbsp; Approach</h2>
+<p>All of my systems take the sub-question and the full answer as input. Most of them are trained on the 9 evasion labels, and I get the
+clarity prediction by adding up the probabilities of the evasion labels under each clarity label. That way one model can handle both
+subtasks, and the more detailed labels give it more to learn from. I built 5 systems:</p>
+<ol>
+<li><b>S0 Majority</b> always predicts the most common label, which is Ambivalent for Subtask 1 and Explicit for Subtask 2.</li>
+<li><b>S1 TF-IDF + cues</b> uses TF-IDF on 1-2-grams with separate vocabularies for the question (20k features) and the answer (50k features).
+I added 7 handcrafted features on top of that, which are the question and answer lengths, refusal phrases like &ldquo;I don't know&rdquo;,
+hedging words like &ldquo;frankly&rdquo;, whether the answer starts with yes or no, how many question words show up in the answer, and
+whether it is a yes/no question. The classifier is logistic regression with balanced class weights, and I picked C from {0.1, 0.3, 1, 3, 10}
+on the dev set. I thought this would work since refusals and direct answers tend to use very predictable phrases.</li>
+<li><b>S2 Sentence embeddings</b> splits the answer into 90-word chunks and encodes the question and each chunk with a frozen
+<span class="mono">all-MiniLM-L12-v2</span> model. The features are the question vector, the average chunk, the chunk closest to the
+question, their difference and product, and some similarity scores (1,924 numbers in total). These go into the same classifier as S1.
+My thinking was that if none of the chunks are close to the question, the president probably avoided it.</li>
+<li><b>S3 Fine-tuned DistilRoBERTa</b> is my main system. The question (up to 64 tokens) and answer go in together, 256 tokens total, with
+the bottom 3 layers frozen. I trained with AdamW, learning rate 4e-5, batch size 16, 3 epochs, 10% warm-up and class weights of
+&radic;(largest count / class count), and kept the best dev epoch. I expected this one to do the best since attention lets the model compare the question and answer directly.</li>
+<li><b>S4 Ensemble</b> just averages the evasion probabilities from S1, S2 and S3. I did not tune the weights.</li>
+</ol>
+<p><b>Tools.</b> I used Python 3.12, PyTorch 2.10, Hugging Face <span class="mono">transformers</span> and <span class="mono">sentence-transformers</span>,
+scikit-learn, pandas and matplotlib. The pretrained models were <span class="mono">distilroberta-base</span> and <span class="mono">all-MiniLM-L12-v2</span>.
+I did not use any external data. All of the code is in <span class="mono">src/</span>.</p>
+
+<h2>4&nbsp; Results</h2>
+<table>
+<tr><th class="l" rowspan="2">System</th><th colspan="3">Subtask 1 macro-F1</th><th colspan="3">Subtask 2 macro-F1</th></tr>
+<tr><th>dev</th><th>test</th><th>strict</th><th>dev</th><th>test</th><th>strict</th></tr>
+<tr><td class="l">S0 Majority</td><td>.244</td><td>.295</td><td>.267</td><td>.054</td><td>.060</td><td>.051</td></tr>
+<tr><td class="l">S1 TF-IDF, clarity directly</td><td>.532</td><td>.683</td><td>.545</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+<tr><td class="l">S1 TF-IDF, from evasion</td><td>.534</td><td>.633</td><td>.491</td><td>.256</td><td>.300</td><td>.215</td></tr>
+<tr><td class="l">S2 MiniLM, clarity directly</td><td>.474</td><td>.513</td><td>.402</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td></tr>
+<tr><td class="l">S2 MiniLM, from evasion</td><td>.420</td><td>.556</td><td>.450</td><td>.211</td><td>.313</td><td>.211</td></tr>
+<tr><td class="l"><b>S3 DistilRoBERTa (primary)</b></td><td><b>.638</b></td><td><b>.630</b></td><td>.541</td><td><b>.376</b></td><td><b>.398</b></td><td>.321</td></tr>
+<tr><td class="l">S4 Ensemble</td><td>&ndash;</td><td>.629</td><td>.481</td><td>&ndash;</td><td>.330</td><td>.226</td></tr>
+<tr><td class="l"><i>Shared-task baseline (Llama-70B)</i></td><td></td><td>.82</td><td></td><td></td><td>.57</td><td></td></tr>
+<tr><td class="l"><i>Shared-task top system (TeleAI)</i></td><td></td><td>.89</td><td></td><td></td><td>.68</td><td></td></tr>
+</table>
+<div class="cap">Table 1: &ldquo;test&rdquo; is the 308 public pairs scored with the official any-annotator rule. &ldquo;strict&rdquo; uses one gold
+label. Shared-task scores are on the unreleased 237-pair set.</div>
+<p>I chose S3 as my main system because it had the best dev score on both subtasks. It got <b>0.630</b> on Subtask 1 and <b>0.398</b> on
+Subtask 2. This is 0.19 and 0.17 lower than the baseline, and 0.26 and 0.28 lower than the top system. TF-IDF actually did better on the
+Subtask 1 test set (0.683), but I didn't switch to it since that would mean picking a model based on the test results.</p>
+<p><b>Comparability.</b> My scores can't really be compared to the leaderboard. My test pairs come from the same older interviews as the
+training data, which might make things easier for my models. My test set also has 3 annotators instead of 2, which makes the any-annotator
+rule more forgiving, and every system scores 0.09 to 0.15 higher with it than with the strict score on Subtask 1. I also only ran each system
+once, so a difference of around 0.03 between two systems doesn't mean much.</p>
+
+<div class="keep">
+<h2>5&nbsp; Analysis</h2>
+<div class="figs">
+<figure style="width:34%"><img src="cm_s1.png"></figure>
+<figure style="width:46%"><img src="cm_s2.png"></figure>
+</div>
+<div class="cap">Figure 1: Test confusion matrices for S3 (left: clarity, right: evasion). Example numbers (#n) are rows in the public test file.</div>
+</div>
+<ol>
+<li><b>Macro-F1 rewards the rare classes.</b> If you always predict Ambivalent you are right 79.5% of the time, but you only get 0.295
+macro-F1 because the other 2 classes get a score of 0. S3 gets an F1 of 0.87 on Ambivalent but only 0.44 on Clear Reply.</li>
+<li><b>Adding up probabilities pushes predictions toward Ambivalent.</b> S3 picks Explicit 146 times, but only 30 of those end up as
+Clear Reply. This is because Ambivalent adds up 5 labels while Clear Reply only has 1. Also, 71 of the 181 Ambivalent examples get labeled Explicit. In #161 the president
+starts with &ldquo;Yes. No, listen&rdquo; and then moves on to a different topic. It sounds like he answered, but he really didn't.</li>
+<li><b>Success with clear refusals.</b> S3 got all 4 Clarification examples right, like #300, where the reply is just &ldquo;On Iran?&rdquo;.
+It also gets an F1 of 0.69 on Claims ignorance. TF-IDF gets 0 on that class since the short &ldquo;I don't know&rdquo; gets drowned out by
+all the topic words in the rest of the answer.</li>
+<li><b>Failure when the question matters.</b> There are 86 answers in the test set that are shared by more than one sub-question. The gold
+label changes within 62 of them, but S3's prediction only changes within 15. For example, #40, #228 and #250 have the same answer and their
+labels are Implicit, Implicit and Explicit, but S3 predicts Claims ignorance for all 3 because the answer has &ldquo;I don't know&rdquo; in it.
+I think this happens since the question is so short compared to the answer, the lower layers were frozen, and I stopped training while the
+dev scores were still going up.</li>
+<li><b>Length.</b> S3's accuracy goes from 0.66 for answers of 100 words or less up to 0.88 for answers over 400 words, since long answers
+are almost always Ambivalent.</li>
+<li><b>Hard classes.</b> Deflection and Partial were never predicted correctly. These are also the classes that the annotators mix up the most,
+and in #156 the 3 annotators couldn't even agree on whether it was Dodging or Deflection.</li>
+<li><b>Embeddings.</b> MiniLM can tell if two texts are about the same topic, but not whether one actually answers the other. A dodge is
+usually still on the same topic as the question, so S2 can't tell it apart from a real answer.</li>
+</ol>
+
+<div class="keep">
+<h2>6&nbsp; Ethics and Limitations</h2>
+<p><b>Ethics.</b></p>
+<ol>
+<li>The data only covers 4 male U.S. presidents speaking English, so the model might not work well for other speakers or languages.</li>
+<li>The labels are based on people's judgment and not facts. The annotators only fully agreed on 40.6% of the test examples.</li>
+<li>An &ldquo;evasiveness score&rdquo; could be misused to attack politicians, even though it is affected by things like the topic and who
+is asking, and my model makes systematic mistakes. It should never be used by itself as proof of whether someone is being honest.</li>
+</ol>
+</div>
+<p><b>Limitations.</b> I would not claim any leaderboard ranking since my test set is different from the official one. The rare classes only
+have 4 to 14 test examples, so their scores are not very reliable. S3 only read the first 256 tokens of each answer and hadn't finished
+learning when I stopped it, so its score is more of a lower bound. If I had another month, I would fine-tune DeBERTa-v3-large on a GPU and
+give it the chunk closest to the question. I would also train on the labels from all 3 annotators and ask the
+organizers for the official test set.</p>
+
+<h3>Use of generative AI</h3>
+<p>I used Claude (Anthropic) to help me write and debug my code, fix setup problems on Windows, summarize the overview paper, and draft and
+edit this report. I ran all of the experiments myself, checked every number against the output files, and reviewed and edited the text.</p>
+
+<div class="refs">
+<h2>References</h2>
+<p>Konstantinos Thomas, Giorgos Filandrianos, Maria Lymperaiou, Chrysoula Zerva, and Giorgos Stamou. 2026. SemEval-2026 Task 6:
+CLARITY &ndash; Unmasking Political Question Evasions. In <i>Proceedings of SemEval-2026</i>, pages 3704&ndash;3715.</p>
+<p>Konstantinos Thomas, Giorgos Filandrianos, Maria Lymperaiou, Chrysoula Zerva, and Giorgos Stamou. 2024. &ldquo;I Never Said
+That&rdquo;: A dataset, taxonomy and baselines on response clarity classification. In <i>Findings of EMNLP 2024</i>, pages 5204&ndash;5233.</p>
+<p>Victor Sanh, Lysandre Debut, Julien Chaumond, and Thomas Wolf. 2019. DistilBERT, a distilled version of BERT. <i>arXiv:1910.01108</i>.</p>
+<p>Nils Reimers and Iryna Gurevych. 2019. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. In <i>Proceedings of EMNLP-IJCNLP 2019</i>.</p>
+<p>Fabian Pedregosa et al. 2011. Scikit-learn: Machine Learning in Python. <i>JMLR</i>, 12:2825&ndash;2830.</p>
+</div>
+</body></html>
