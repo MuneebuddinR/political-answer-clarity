@@ -6,3 +6,7 @@ __pycache__/
 *.npy
 walkthrough_script.md
 report_and_walkthrough.pdf
+
+# CC BY-NC-ND dataset text: keep local, do not publish
+outputs/examples.txt
+outputs/classic_test_predictions.csv

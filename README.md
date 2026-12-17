@@ -12,7 +12,7 @@ Built as a course project for CS421 (Natural Language Processing).
 - `src/train_classic.py` – majority, TF-IDF+LR, embedding+LR (direct and hierarchical)
 - `src/train_transformer.py` – fine-tunes DistilRoBERTa cross-encoder on evasion labels (CPU, ~3 h)
 - `src/analyze.py` – results table, confusion matrices, length/agreement breakdowns, example dump
-- `outputs/` – predictions, logs, `results_table.csv`, `analysis_summary.json`, `examples.txt`
+- `outputs/` – logs, confusion matrices, `results_table.csv`, `analysis_summary.json` (the per-example prediction files are not included, see Data)
 - `report/report.html` → `report/report.pdf`
 
 ## Reproduce
@@ -30,3 +30,7 @@ Render the PDF (Edge headless):
 ```
 & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --no-pdf-header-footer --print-to-pdf="report\report.pdf" "report\report.html"
 ```
+
+## Data
+
+The model is trained and evaluated on the QEvasion dataset (ailsntua/QEvasion on Hugging Face), which is licensed CC BY-NC-ND 4.0. The dataset is not included in this repository, and neither are the files that quote its text (per-example predictions and example dumps); the Reproduce commands above download it and regenerate them. Please credit the dataset authors if you build on this work.
